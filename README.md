@@ -1,99 +1,124 @@
-## One-Command Web Researcher
+# Firecrawl Web Research Skill
 
-**What it does:** Type a topic and it scrapes, cleans, and summarizes any website or set of websites into a structured research report. One command, full report.
+This repository is a small, reusable web-research workflow for Claude Code. It defines a custom `research` skill that instructs Claude Code to use the Firecrawl CLI to find and scrape web sources, analyze the material, and save a cited Markdown report under `research/`.
 
-## Why build this
+The goal is to turn a research request into an organized, source-backed report without manually opening and copying content from many pages. The repository contains the skill instructions and example research reports; it does **not** contain a standalone application, scraper implementation, or command-line program.
 
-Every project starts with research. Instead of opening 15 tabs, skimming articles, and copy-pasting into a doc, you type one command and get a clean, structured report with sources.
+## What the project does
 
-## What you need
+When asked to investigate a topic, the skill guides Claude Code through these steps:
 
-- [Claude Code](https://docs.anthropic.com/en/docs/claude-code) installed
-- [Firecrawl CLI](https://github.com/mendableai/firecrawl) (for web scraping, install as CLI not MCP to save context)
-- A Firecrawl API key (free tier available at [firecrawl.dev](https://firecrawl.dev))
+1. Clarify the topic, constraints, requested recency, and any named technologies or sources.
+2. Find roughly 5–10 relevant, high-quality web pages when possible. It prioritizes official documentation, primary sources, research papers, and reputable publications.
+3. Use Firecrawl CLI to retrieve clean Markdown from the selected pages rather than relying only on search snippets.
+4. Compare the sources, extract key facts and technical details, and identify limitations, uncertainty, outdated information, and disagreements.
+5. Summarize and analyze the findings in a new report at `research/[topic].md`, creating the `research/` directory if needed.
 
-## Setup (10 minutes)
+The skill requires citations, prefers primary sources, and says not to present uncertain claims as facts or copy entire pages. The report format is:
 
-### 1. Install Firecrawl CLI
+- **Executive Summary**
+- **Key Facts and Data**
+- **Different Perspectives**
+- **Contradictions and Uncertainty**
+- **Practical Takeaways**
+- **Sources** (title, website, URL, and what the source contributed)
+- **Further Questions** (exactly three questions)
 
-```bash
-npm install -g firecrawl
+## Repository contents
+
+```text
+.
+├── .claude/
+│   └── skills/
+│       └── research/
+│           └── SKILL.md
+├── research/
+│   ├── ai-coding-assistants.md
+│   └── my-research-1.md
+└── README.md
 ```
 
-### 2. Set your API key
+- [`SKILL.md`](.claude/skills/research/SKILL.md) contains the `research` skill's metadata, source-selection guidance, workflow, and report requirements. Claude Code can use it when the user explicitly invokes the skill or asks for matching research work.
+- [`research/ai-coding-assistants.md`](research/ai-coding-assistants.md) and [`research/my-research-1.md`](research/my-research-1.md) are existing research outputs. They illustrate the repository's purpose; they are not source code or required inputs to the skill.
+- `README.md` explains how to set up and use the workflow.
 
-```bash
-export FIRECRAWL_API_KEY=your_key_here
+## Requirements
+
+- [Claude Code](https://docs.anthropic.com/en/docs/claude-code), run from this repository or another project where the skill is available.
+- Node.js and npm, if needed to install the Firecrawl CLI.
+- A Firecrawl account and API key with access to the CLI's search and scrape features.
+- Internet access to Firecrawl and the source websites.
+
+Firecrawl usage is subject to the account's plan, API limits, and the availability of the requested websites. Claude Code is responsible for orchestrating the workflow; this repository does not include a separate runtime or dependency manifest.
+
+## Setup
+
+1. Clone the repository and open its root directory in Claude Code.
+2. Install and authenticate the Firecrawl CLI using the [official Firecrawl documentation](https://github.com/mendableai/firecrawl). The existing setup uses:
+
+   ```sh
+   npm install -g firecrawl
+   ```
+
+3. Make the Firecrawl API key available to the Claude Code process. For the current PowerShell session:
+
+   ```powershell
+   $env:FIRECRAWL_API_KEY = "your_firecrawl_api_key"
+   ```
+
+   For Bash or Zsh:
+
+   ```sh
+   export FIRECRAWL_API_KEY="your_firecrawl_api_key"
+   ```
+
+   Use your normal secure secret-storage method if the key needs to persist. Never commit API keys, tokens, or other credentials to the repository.
+4. Start Claude Code from the repository root so it can discover `.claude/skills/research/SKILL.md`.
+
+The skill file describes the research process; the Firecrawl CLI performs the web search and page scraping. Keep the CLI installed and the API key available in the environment in which Claude Code runs.
+
+## Run a research task
+
+Ask Claude Code to research a topic. For example:
+
+```text
+/research "agentic workflows" — explain how teams implement them and which tools they use.
+Focus on practical examples, cite sources, and save the report in research/agentic-workflows.md.
 ```
 
-Add it to your `.bashrc` or `.zshrc` so it persists.
+Or use a normal natural-language request:
 
-### 3. Create your research skill file
-
-Create a file called `research-skill.md` in your project:
-
-```markdown
-# Research Skill
-
-When I say "research [topic]", follow this process:
-
-1. Use Firecrawl to scrape the top 5-10 relevant URLs for the topic
-2. Clean and extract the key content from each page
-3. Organize findings into sections:
-   - Key facts and data points
-   - Different perspectives or approaches
-   - What's missing or contradictory
-   - Sources with links
-4. Output as a clean markdown report saved to /research/[topic].md
-5. End with 3 questions worth investigating further
-
-Always cite sources. Always flag when information conflicts.
+```text
+Research current AI coding assistants. Compare their main features, pricing,
+and documented limitations. Prefer official sources and save a cited Markdown
+report in research/ai-coding-assistants.md.
 ```
 
-## Try it
+The skill uses `research/[topic].md` as its default output pattern. Include a short, filesystem-safe topic name in the request when you want a specific filename. Review the report before relying on its conclusions, especially for fast-changing subjects, disputed claims, or important decisions.
 
-### Starter prompt 1: Competitive research
-```
-Research the current landscape of AI coding assistants in 2026. 
-Scrape these URLs using Firecrawl:
-- https://docs.anthropic.com/en/docs/claude-code
-- https://github.com/features/copilot
-- https://cursor.com
-- https://windsurf.com
+## Adding research reports
 
-For each one, extract: key features, pricing, what developers say about it, and what's missing.
-Save the report to research/ai-coding-assistants.md
-```
+- Save new reports under `research/` and use descriptive filenames such as `research/agentic-workflows.md`.
+- Follow the report structure in `SKILL.md` so findings are easy to scan and compare.
+- Include source titles, publishers, direct URLs, and a short note describing each source's contribution.
+- Clearly mark uncertainty, conflicting claims, and information that may be out of date.
+- Summarize source material in your own words; do not paste entire scraped pages into a report.
+- Do not add API keys, private account information, or other secrets to reports or repository configuration.
 
-### Starter prompt 2: Topic deep dive
-```
-Research "agentic workflows" — what they are, how teams are implementing them, 
-and what tools people are using. Scrape 5 relevant articles using Firecrawl.
-Focus on practical implementations, not theory.
-Save to research/agentic-workflows.md
-```
+## Scope and limitations
 
-### Starter prompt 3: Market research
-```
-Research the market for AI-powered content creation tools for solo creators.
-Find and scrape 5 tools that exist right now. For each one:
-- What it does
-- Pricing
-- What users love about it
-- What users complain about (check Reddit, X, review sites)
+- This repository provides instructions for a Claude Code skill; it does not implement its own search engine, browser, scraper, report renderer, or scheduled job.
+- Research quality depends on the sources Firecrawl can find and retrieve, the available API quota, and Claude Code's synthesis. Search results are not exhaustive.
+- A cited source supports traceability, but citations do not guarantee that a claim is correct, current, or independently verified.
+- The skill asks for 5–10 sources when possible; fewer may be used if the topic is narrow or suitable pages are unavailable.
+- Research files are saved in the working tree. Review and commit them deliberately; the skill does not publish reports or push repository changes.
 
-Identify the gap. Save to research/creator-ai-tools.md
-```
+## Troubleshooting
 
-## Go deeper
-
-- Add a second step where Claude analyzes the research and generates a product brief
-- Build a weekly research automation that runs every Saturday
-- Connect it to your q-os style system so research feeds into your content pipeline
-- Add Tavily MCP alongside Firecrawl for search + scrape combo
-
-## What you'll learn
-
-- How to use CLI tools instead of MCP servers (and why it saves context)
-- How to build research workflows that produce real, structured output
-- How to chain scraping + analysis into one command
+| Symptom | Things to check |
+| --- | --- |
+| Claude Code does not use the research workflow | Start Claude Code in the repository root, confirm `.claude/skills/research/SKILL.md` exists, or invoke `/research` explicitly. |
+| Firecrawl CLI is unavailable | Install the CLI and confirm its executable is on the `PATH` used by Claude Code. |
+| Firecrawl authentication fails | Confirm `FIRECRAWL_API_KEY` is set in the environment of the Claude Code process and that the key is valid. Do not paste the key into a committed file. |
+| A page cannot be scraped | Try an official or alternate source, and note inaccessible pages or missing evidence in the report. |
+| Research is incomplete or contradictory | Ask for additional sources, narrower scope, or a follow-up investigation. The report should explicitly retain unresolved contradictions and uncertainty. |
