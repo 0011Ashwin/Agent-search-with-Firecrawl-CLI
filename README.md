@@ -1,4 +1,4 @@
-# Firecrawl Web Research Skill
+# Firecrawl Web Research Skill.
 
 This repository is a small, reusable web-research workflow for Claude Code. It defines a custom `research` skill that instructs Claude Code to use the Firecrawl CLI to find and scrape web sources, analyze the material, and save a cited Markdown report under `research/`.
 
